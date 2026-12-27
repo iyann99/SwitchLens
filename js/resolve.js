@@ -360,9 +360,11 @@
             return;
         }
 
-        const urls = extractUrls(els.input.value);
+        const urls = extractUrls(els.input.value)
+            .map((value) => (/^https?:\/\//i.test(value) ? value : `https://${value}`))
+            .filter((value) => isHttpsUrl(value) && detectLabel(value));
         if (urls.length === 0) {
-            showMessageModal("Tautan Kosong", "Tempel minimal satu tautan yang valid, misalnya dari Pinterest atau X.");
+            showMessageModal("Tautan Kosong", "Tempel minimal satu tautan https dari platform yang didukung, misalnya Pinterest atau X.");
             return;
         }
         if (urls.length > state.maxBatch) {

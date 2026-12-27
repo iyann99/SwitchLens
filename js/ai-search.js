@@ -1,10 +1,25 @@
 let currentConversationId = null;
 
+// Batas waktu per permintaan AI. Tanpa ini, satu permintaan yang menggantung
+// membuat indikator "Sedang mengetik..." tampil selamanya dan tombol kirim mati.
+const AI_REQUEST_TIMEOUT_MS = 60000;
+const AI_LIST_TIMEOUT_MS = 15000;
+
+async function fetchAiWithTimeout(url, options = {}, timeoutMs = AI_REQUEST_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 function getSanitizedMediaUrl(url) {
     if (!url || typeof url !== "string") return null;
     try {
         const parsed = new URL(url, window.location.href);
-        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+        if (parsed.protocol !== "https:" && parsed.origin !== window.location.origin) return null;
         return parsed.href;
     } catch (e) {
         return null;
@@ -150,13 +165,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     async function loadConversations() {
         try {
-            const response = await fetch(
+            const response = await fetchAiWithTimeout(
                 `${WORKER_BASE_URL}/ai/conversations`,
                 {
                     headers: {
                         Authorization: `Bearer ${getAccessToken()}`
                     }
-                }
+                },
+                AI_LIST_TIMEOUT_MS
             );
 
             const data = await parseWorkerResponse(response);
@@ -232,7 +248,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     async function deleteConversation(conversationId) {
         try {
-            const response = await fetch(
+            const response = await fetchAiWithTimeout(
                 `${WORKER_BASE_URL}/ai/conversations?conversationId=${encodeURIComponent(conversationId)}`,
                 {
                     method: "DELETE",
@@ -270,8 +286,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         chatMessages.innerHTML = "";
 
         try {
-            const response = await fetch(
-                `${WORKER_BASE_URL}/ai/messages?conversationId=${conversationId}`,
+            const response = await fetchAiWithTimeout(
+                `${WORKER_BASE_URL}/ai/messages?conversationId=${encodeURIComponent(conversationId)}`,
                 {
                     headers: {
                         Authorization: `Bearer ${getAccessToken()}`
@@ -312,7 +328,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     newChatBtn.addEventListener("click", async () => {
         try {
-            const response = await fetch(
+            const response = await fetchAiWithTimeout(
                 `${WORKER_BASE_URL}/ai/conversations`,
                 {
                     method: "POST",
@@ -348,7 +364,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (!currentConversationId) {
             try {
-                const response = await fetch(
+                const response = await fetchAiWithTimeout(
                     `${WORKER_BASE_URL}/ai/conversations`,
                     {
                         method: "POST",
@@ -391,7 +407,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {
             const historyPayload = collectHistoryForContext();
 
-            const response = await fetch(`${WORKER_BASE_URL}/ai/chat`, {
+            const response = await fetchAiWithTimeout(`${WORKER_BASE_URL}/ai/chat`, {
                 method: "POST",
 
                 headers: {
@@ -435,14 +451,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             scrollChatToBottom();
 
-            await loadConversations();
+            // Muat ulang daftar di latar belakang; jangan tahan tombol kirim.
+            loadConversations();
         } catch (err) {
             typingEl.remove();
 
             renderMessage(
                 "assistant",
 
-                "Tidak bisa terhubung ke server. Periksa koneksi internet kamu.",
+                err && err.name === "AbortError"
+                    ? "Server terlalu lama merespons. Coba kirim lagi."
+                    : "Tidak bisa terhubung ke server. Periksa koneksi internet kamu.",
 
                 null
             );
@@ -509,6 +528,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                             src="${escapeHtml(safeThumbUrl || "")}"
                             alt="${escapeHtml(img.alt || "Hasil pencarian")}"
                             loading="lazy"
+                            decoding="async"
+                            referrerpolicy="no-referrer"
                             class="lazy-photo-img"
                         >
 
@@ -571,10 +592,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             chatMessages.querySelectorAll(".ai-message")
         );
 
-        return bubbles.slice(-10).map(el => ({
+        return bubbles.slice(-6).map(el => ({
             role: el.classList.contains("user") ? "user" : "assistant",
 
-            content: el.querySelector(".ai-message-bubble").textContent.slice(0, 2000)
+            content: el.querySelector(".ai-message-bubble").textContent.slice(0, 1000)
         }));
     }
 
@@ -583,11 +604,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function escapeHtml(str) {
-        const div = document.createElement("div");
-
-        div.textContent = str;
-
-        return div.innerHTML;
+        if (str === null || str === undefined) return "";
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
     }
 
     await loadConversations();

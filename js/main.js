@@ -50,7 +50,7 @@ async function getPhotos(query, pageNum, language) {
             if (pixabayToken) {
                 try {
                     const pixabayQuery = query === "curated" ? "" : encodeURIComponent(query);
-                    const response = await fetchWithTimeout(`${pixabayBaseURL}/?key=${pixabayToken}&q=${pixabayQuery}&page=${pageNum}&per_page=15&lang=${language}&image_type=photo`);
+                    const response = await fetchWithTimeout(`${pixabayBaseURL}/?key=${encodeURIComponent(pixabayToken)}&q=${pixabayQuery}&page=${pageNum}&per_page=15&lang=${language}&image_type=photo`);
 
                     if (response.status === 400 || response.status === 401) {
                          handleUnauthorizedError('Pixabay');
@@ -160,7 +160,7 @@ async function getPhotos(query, pageNum, language) {
 
             card.innerHTML = `
                 <div class="image-wrapper">
-                    <img src="${safeMedium}" data-highres="${safeLarge}" alt="${safeAlt}" loading="lazy" class="lazy-photo-img">
+                    <img src="${safeMedium}" data-highres="${safeLarge}" alt="${safeAlt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="lazy-photo-img">
                 </div>
                 <div class="card-info">
                     <h3 class="card-title">${safeAlt}</h3>

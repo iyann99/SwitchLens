@@ -1,7 +1,8 @@
 User-agent: *
 Allow: /
-Disallow: /favorites.html
-Disallow: /login.html
-Disallow: /register.html
+Disallow: /favorites
+Disallow: /login
+Disallow: /register
+Disallow: /ai-search
 
 Sitemap: https://switchlens.my.id/sitemap.xml

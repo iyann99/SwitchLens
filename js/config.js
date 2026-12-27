@@ -518,10 +518,10 @@ if (tokenModal) {
             </p>
             
             <label style="display:block; text-align:left; margin-bottom:5px; font-weight:bold; font-size:0.85rem;">Pexels API Key:</label>
-            <input id="tokenInputPexels" type="text" placeholder="Kosongkan jika tidak ada" style="width:100%; margin-bottom:15px;" value="${escapeHtml(pexelsToken)}">
+            <input id="tokenInputPexels" type="password" autocomplete="off" spellcheck="false" placeholder="Kosongkan jika tidak ada" style="width:100%; margin-bottom:15px;" value="${escapeHtml(pexelsToken)}">
             
             <label style="display:block; text-align:left; margin-bottom:5px; font-weight:bold; font-size:0.85rem;">Pixabay API Key:</label>
-            <input id="tokenInputPixabay" type="text" placeholder="Kosongkan jika tidak ada" style="width:100%; margin-bottom:15px;" value="${escapeHtml(pixabayToken)}">
+            <input id="tokenInputPixabay" type="password" autocomplete="off" spellcheck="false" placeholder="Kosongkan jika tidak ada" style="width:100%; margin-bottom:15px;" value="${escapeHtml(pixabayToken)}">
             
             <a href="guide.html" class="register">Belum ada API Key?</a>
             
@@ -555,7 +555,7 @@ async function validateTokenDirectly(token, type) {
             });
             return res.status !== 401 && res.ok;
         } else {
-            const res = await fetch(`${pixabayBaseURL}/?key=${token}&q=nature&per_page=1`);
+            const res = await fetch(`${pixabayBaseURL}/?key=${encodeURIComponent(token)}&q=nature&per_page=1`);
             return res.ok;
         }
     } catch {

@@ -2,7 +2,7 @@ function getSanitizedMediaUrl(url) {
     if (!url || typeof url !== "string") return null;
     try {
         const parsed = new URL(url, window.location.href);
-        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+        if (parsed.protocol !== "https:" && parsed.origin !== window.location.origin) return null;
         return parsed.href;
     } catch (e) {
         return null;
@@ -32,7 +32,7 @@ async function getVideos(query, pageNum, language) {
             let pixabayVideos = [];
 
             if (pexelsToken) {
-                const pexelsQuery = query === "curated" ? "popular" : query; 
+                const pexelsQuery = query === "curated" ? "popular" : encodeURIComponent(query); 
                 const pexelsURL = query === "curated" 
                     ? `${pexelsBaseURL}/videos/popular?page=${pageNum}&per_page=8`
                     : `${pexelsBaseURL}/videos/search?query=${pexelsQuery}&page=${pageNum}&per_page=8`;
@@ -56,7 +56,7 @@ async function getVideos(query, pageNum, language) {
 
             if (pixabayToken) {
                 const pixabayQuery = query === "curated" ? "" : encodeURIComponent(query);
-                const pixabayURL = `${pixabayBaseURL}/videos/?key=${pixabayToken}&q=${pixabayQuery}&page=${pageNum}&per_page=8&lang=${language}`;
+                const pixabayURL = `${pixabayBaseURL}/videos/?key=${encodeURIComponent(pixabayToken)}&q=${pixabayQuery}&page=${pageNum}&per_page=8&lang=${language}`;
 
                 try {
                     const pixabayRes = await fetchWithTimeout(pixabayURL);
@@ -180,7 +180,7 @@ async function getVideos(query, pageNum, language) {
 
             card.innerHTML = `
                 <div class="image-wrapper">
-                    <img src="${escapeHtml(safeThumbnail)}" alt="${safeTitle}" loading="lazy" class="lazy-photo-img">
+                    <img src="${escapeHtml(safeThumbnail)}" alt="${safeTitle}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="lazy-photo-img">
                     ${playIconHtml}
                 </div>
                 <div class="card-info">

@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "switchlens-cache-v6.5";
+const CACHE_NAME = "switchlens-cache-v6.6";
 
 const STATIC_ASSETS = [
   "/home.html",
